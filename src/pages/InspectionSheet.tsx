@@ -185,12 +185,15 @@ export default function InspectionSheet() {
 														{item.requiresFunctionalCheck ? (
 															<ToggleGroup
 																defaultValue={null}
-																onValueChange={(value) =>
-																	changeIsFunctional(
-																		item.id,
-																		Boolean(Number(value)),
-																	)
-																}>
+																onValueChange={([selection]) => {
+																	let result
+
+																	if (selection)
+																		result = Boolean(Number(selection))
+																	else result = null
+
+																	changeIsFunctional(item.id, result)
+																}}>
 																<ToggleGroupItem
 																	className="data-pressed:bg-green-700 data-pressed:text-white"
 																	value="1">
@@ -273,13 +276,17 @@ export default function InspectionSheet() {
 
 	async function changeQty(itemId, value) {
 		setInspectionResults((prev) =>
-			prev.map((item) =>
-				item.itemId === itemId
-					? { ...item, actualQuantity: Number(value) }
-					: item,
-			),
+			prev.map((item) => {
+				if (item.itemId !== itemId) return item
+				const updatedItem = { ...item, actualQuantity: value }
+
+				return {
+					...updatedItem,
+					issuesFound: getIssues(updatedItem),
+				}
+			}),
 		)
-		checkForIssues(itemId)
+		// getIssues(itemId)
 	}
 
 	async function changeIsFunctional(
@@ -315,10 +322,11 @@ export default function InspectionSheet() {
 			}
 		}
 
+		console.log(item.isFunctional)
 		if (item.isFunctional === false) {
 			issues.push("Item not functional")
 		}
-		console.log(typeof item.isFunctional)
+
 		return issues
 	}
 }
