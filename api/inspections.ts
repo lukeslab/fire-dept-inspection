@@ -26,7 +26,7 @@ export default async function handler(
 				return await createInspection(request, response)
 
 			case "PATCH":
-				return
+				return await saveInspectionItems(request, response)
 
 			case "DELETE":
 				return
@@ -50,17 +50,46 @@ export default async function handler(
 async function createInspection(request, response) {
 	const { rigId, inspectorId } = request.body
 
-	const query = await sql`
-    INSERT INTO inspections (rig_id, inspector_id)
-    VALUES 
-			(${rigId}, ${inspectorId})
-		RETURNING 
-			id AS "inspectionId"
-  `
+	try {
+		const inspection = await sql`
+			INSERT INTO inspections (rig_id, inspector_id)
+			VALUES 
+				(${rigId}, ${inspectorId})
+			RETURNING 
+				id AS "inspectionId"
+		`
 
-	return response
-		.status(200)
-		.json({ message: "Inspection created successfully.", data: query })
+		const { inspectionId } = inspection[0]
+
+		await createInspectionItems(inspectionId, rigId)
+
+		console.log("inspection is:", inspection)
+
+		return response
+			.status(200)
+			.json({ message: "Inspection created successfully.", data: inspection })
+	} catch (error) {
+		console.log(error)
+	}
+}
+
+async function createInspectionItems(inspectionId, rigId) {
+	return await sql`
+		INSERT INTO inspection_items (
+			inspection_id,
+			item_name,
+			expected
+		)
+		SELECT
+			${inspectionId},
+			e.name,
+			e.expected_quantity
+		FROM equipment e
+		JOIN compartments c
+			ON e.compartment_id = c.id
+		WHERE c.rig_id = ${rigId}
+		RETURNING id
+`
 }
 
 async function getAllInspections(request, response) {
@@ -150,10 +179,11 @@ async function getInspectionById(request, response) {
 			ON i.inspector_id = u.id
 		WHERE i.id = ${id}
 	`
-
 	console.log(inspection)
 	return response.status(200).json({
 		message: `Returning inspection ${id}.`,
 		data: inspection,
 	})
 }
+
+async function saveInspectionItems(request, response) {}

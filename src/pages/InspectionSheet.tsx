@@ -36,6 +36,8 @@ export default function InspectionSheet() {
 
 	const [inspectionResults, setInspectionResults] = useState([])
 
+	const [isSavingInspectionItems, setIsSavingInspectionItems] = useState(false)
+
 	useEffect(() => {
 		getInspectionById(inspectionId)
 	}, [])
@@ -159,10 +161,10 @@ export default function InspectionSheet() {
 										<TableHeader>
 											<TableRow>
 												<TableHead>Item name</TableHead>
-												<TableHead>Expected qty</TableHead>
-												<TableHead>Actual qty</TableHead>
-												<TableHead>Functional Check</TableHead>
-												<TableHead>Issues Found</TableHead>
+												<TableHead>Expected</TableHead>
+												<TableHead>Actual</TableHead>
+												<TableHead>Function</TableHead>
+												<TableHead>Status</TableHead>
 												<TableHead>Comments</TableHead>
 											</TableRow>
 										</TableHeader>
@@ -177,7 +179,7 @@ export default function InspectionSheet() {
 															type="number"
 															min={0}
 															onChange={(event) =>
-																changeQty(item.id, event.target.value)
+																changeQty(item.id, Number(event.target.value))
 															}
 														/>
 													</TableCell>
@@ -231,6 +233,13 @@ export default function InspectionSheet() {
 							</AccordionItem>
 						))}
 					</Accordion>
+
+					{/* Footer */}
+					<div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background px-4 py-3">
+						<span>{isSavingInspectionItems ? "Saving..." : "Saved"}</span>
+
+						<Button type="submit">Submit</Button>
+					</div>
 				</>
 			)}
 		</AppPage>
@@ -257,6 +266,7 @@ export default function InspectionSheet() {
 					compartment.items.map((item) => ({
 						inspectionId: data.id,
 						itemId: item.id,
+						itemName: item.equipmentName,
 						expectedQuantity: item.expectedQuantity,
 						actualQuantity: null,
 						isFunctional: null,
@@ -282,11 +292,12 @@ export default function InspectionSheet() {
 
 				return {
 					...updatedItem,
-					issuesFound: getIssues(updatedItem),
+					issuesFound: checkForIssues(updatedItem),
 				}
 			}),
 		)
-		// getIssues(itemId)
+		await saveInspectionItems()
+		// getStatus(itemId)
 	}
 
 	async function changeIsFunctional(
@@ -301,14 +312,14 @@ export default function InspectionSheet() {
 				console.log(updatedItem)
 				return {
 					...updatedItem,
-					issuesFound: getIssues(updatedItem),
+					issuesFound: checkForIssues(updatedItem),
 				}
 			}),
 		)
 	}
 
-	function getIssues(item) {
-		const issues: string[] = []
+	function checkForIssues(item) {
+		let issues: string[] = []
 
 		if (item.actualQuantity !== null) {
 			if (item.actualQuantity < item.expectedQuantity) {
@@ -322,11 +333,32 @@ export default function InspectionSheet() {
 			}
 		}
 
-		console.log(item.isFunctional)
 		if (item.isFunctional === false) {
 			issues.push("Item not functional")
 		}
 
+		if (item.isFunctional && item.actualQuantity === item.expectedQuantity)
+			issues = ["OK"]
+
 		return issues
+	}
+
+	async function saveInspectionItems() {
+		setIsSavingInspectionItems(true)
+
+		try {
+			const options = {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify(inspectionResults),
+			}
+			const response = await fetch("/api/inspections?saveItems=true", options)
+		} catch (error) {
+			console.log(error)
+		}
+
+		setIsSavingInspectionItems(false)
 	}
 }

@@ -32,7 +32,7 @@ export function RigCard({ rig, rigs, onDeleteError, loadRigs }: RigCardProps) {
 	const [isDialogOpen, setIsDialogOpen] = useState(false)
 	const [imageLoading, setImageLoading] = useState(true)
 
-	const [isCreatingNewInspection, setIsCreatingNewInspection] = useState(false)
+	const [isCreatingInspection, setIsCreatingInspection] = useState(false)
 
 	// useEffect(() => {
 	// 	if (isInspectStarted)
@@ -76,9 +76,9 @@ export function RigCard({ rig, rigs, onDeleteError, loadRigs }: RigCardProps) {
 				</ItemContent>
 				<ItemActions>
 					<Button
-						disabled={isCreatingNewInspection}
-						onClick={() => startNewInspection(rig.id)}>
-						{isCreatingNewInspection ? "Please wait..." : "Inspect"}
+						disabled={isCreatingInspection}
+						onClick={() => createInspection(rig.id)}>
+						{isCreatingInspection ? "Please wait..." : "Inspect"}
 					</Button>
 					<Button variant="secondary" onClick={() => setIsDialogOpen(true)}>
 						View
@@ -88,11 +88,11 @@ export function RigCard({ rig, rigs, onDeleteError, loadRigs }: RigCardProps) {
 		</>
 	)
 
-	async function startNewInspection(rigId) {
+	async function createInspection(rigId) {
 		// need to make this dynamic based on user session / log in
 		const inspectorId = "01550b4f-edc9-449f-8005-a8032bcbd4ca"
 
-		setIsCreatingNewInspection(true)
+		setIsCreatingInspection(true)
 
 		try {
 			const options = {
@@ -117,7 +117,7 @@ export function RigCard({ rig, rigs, onDeleteError, loadRigs }: RigCardProps) {
 		} catch (err) {
 			console.log(err)
 		} finally {
-			setIsCreatingNewInspection(false)
+			setIsCreatingInspection(false)
 		}
 	}
 
