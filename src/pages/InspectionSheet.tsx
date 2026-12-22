@@ -348,13 +348,14 @@ export default function InspectionSheet() {
 
 		try {
 			const options = {
-				method: "POST",
+				method: "PATCH",
 				headers: {
 					"Content-Type": "application/json",
 				},
 				body: JSON.stringify(inspectionResults),
 			}
-			const response = await fetch("/api/inspections?saveItems=true", options)
+			const response = await fetch("/api/inspections", options)
+			console.log(response)
 		} catch (error) {
 			console.log(error)
 		}

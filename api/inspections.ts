@@ -125,65 +125,113 @@ async function getAllInspections(request, response) {
 async function getInspectionById(request, response) {
 	const id = request.query.id
 
-	const [inspection] = await sql`
-		SELECT
-			i.id,
-			i.status,
-			i.passed,
-			r.name AS "rigName",
-			r.model AS "rigModel",
-			r.image_url AS "rigImageUrl",
-			CONCAT(u.first_name, ' ', u.last_name) AS "inspector",
-			i.started_at AS "startTime",
-			i.completed_at AS "endTime",
-			i.items_checked AS "itemsChecked",
-			i.total_items AS "totalItems",
+	try {
+		const [inspection] = await sql`
+            SELECT
+                i.id,
+                i.status,
+                i.passed,
+                r.name AS "rigName",
+                r.model AS "rigModel",
+                r.image_url AS "rigImageUrl",
+                CONCAT(u.first_name, ' ', u.last_name) AS "inspector",
+                i.started_at AS "startTime",
+                i.completed_at AS "endTime",
+                i.items_checked AS "itemsChecked",
+                i.total_items AS "totalItems",
 
-			COALESCE(
-				(
-					SELECT jsonb_agg(
-						jsonb_build_object(
-							'id', c.id,
-							'name', c.name,
-							'groupKey', c.group_key,
-							'position', c.position,
-							'items', COALESCE(
-								(
-									SELECT jsonb_agg(
-										jsonb_build_object(
-											'id', e.id,
-											'equipmentName', e.name,
-											'expectedQuantity', e.expected_quantity,
-											'requiresFunctionalCheck', e.hasfunction
-										)
-										ORDER BY e.name, e.id
-									)
-									FROM equipment e
-									WHERE e.compartment_id = c.id
-								),
-								'[]'::jsonb
-							)
-						)
-						ORDER BY c.group_key, c.position, c.id
-					)
-					FROM compartments c
-					WHERE c.rig_id = i.rig_id
-				),
-				'[]'::jsonb
-			) AS compartments
+                COALESCE(
+                    (
+                        SELECT jsonb_agg(
+                            jsonb_build_object(
+                                'inspectionId', ii.inspection_id,
+                                'itemId', ii.id,
+                                'itemName', ii.item_name,
+                                'expectedQuantity', ii.expected,
+                                'actualQuantity', ii.actual,
+                                'isFunctional', ii.is_functional,
+                                'issuesFound', ii.issues_found,
+                                'comments', ii.comments
+                            )
+                            ORDER BY ii.item_name, ii.id
+                        )
+                        FROM inspection_items ii
+                        WHERE ii.inspection_id = i.id
+                    ),
+                    '[]'::jsonb
+                ) AS items
 
-		FROM inspections i
-		LEFT JOIN rigs r
-			ON i.rig_id = r.id
-		LEFT JOIN users u
-			ON i.inspector_id = u.id
-		WHERE i.id = ${id}
-	`
-	console.log(inspection)
-	return response.status(200).json({
-		message: `Returning inspection ${id}.`,
-		data: inspection,
-	})
+            FROM inspections i
+            LEFT JOIN rigs r
+                ON i.rig_id = r.id
+            LEFT JOIN users u
+                ON i.inspector_id = u.id
+            WHERE i.id = ${id}
+        `
+
+		if (!inspection) {
+			return response.status(404).json({
+				message: "Inspection not found.",
+			})
+		}
+
+		return response.status(200).json({
+			message: `Returning inspection ${id}.`,
+			data: inspection,
+		})
+	} catch (error) {
+		console.error(error)
+
+		return response.status(500).json({
+			message: "Failed to fetch inspection.",
+		})
+	}
 }
 
-async function saveInspectionItems(request, response) {}
+async function saveInspectionItems(request, response) {
+	const inspectionItems = request.body
+
+	const updates = inspectionItems.map((item) => ({
+		id: item.itemId,
+		inspection_id: item.inspectionId,
+		actual: item.actualQuantity,
+		is_functional: item.isFunctional,
+		issues_found: item.issuesFound?.length ? item.issuesFound.join("\n") : null,
+		comments: item.comments,
+	}))
+
+	try {
+		const updatedItems = await sql`
+            UPDATE inspection_items AS item
+            SET
+                actual = updates.actual,
+                is_functional = updates.is_functional,
+                issues_found = updates.issues_found,
+                comments = updates.comments
+            FROM jsonb_to_recordset(
+                ${JSON.stringify(updates)}::jsonb
+            ) AS updates(
+                id UUID,
+                inspection_id UUID,
+                actual NUMERIC,
+                is_functional BOOLEAN,
+                issues_found TEXT,
+                comments TEXT
+            )
+            WHERE item.id = updates.id
+                AND item.inspection_id = updates.inspection_id
+            RETURNING item.id
+        `
+
+		return response.status(200).json({
+			message: "Inspection items saved.",
+			data: updatedItems,
+		})
+	} catch (error) {
+		console.error(error)
+
+		return response.status(500).json({
+			message: "Failed to save inspection items.",
+		})
+	}
+}
