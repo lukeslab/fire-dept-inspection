@@ -20,7 +20,7 @@ export default async function handler(
 				if (request.query.id) {
 					return await getInspectionById(request, response)
 				}
-				return await getAllInspections(request, response)
+				return await getAllInspections(response)
 
 			case "POST":
 				return await createInspection(request, response)
@@ -92,7 +92,7 @@ async function createInspectionItems(inspectionId, rigId) {
 `
 }
 
-async function getAllInspections(request, response) {
+async function getAllInspections(response) {
 	const query = await sql`
     SELECT
       i.id,

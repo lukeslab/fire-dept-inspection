@@ -5,15 +5,7 @@ import { PageHeader } from "@/components/application/PageHeader"
 
 import { Input } from "@/components/ui/input"
 
-import {
-	Item,
-	ItemActions,
-	ItemContent,
-	ItemDescription,
-	ItemGroup,
-	ItemMedia,
-	ItemTitle,
-} from "@/components/ui/item"
+import { Item, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { Button } from "@/components/ui/button"
 import InspectionListBoard from "@/components/inspections/inspectionListBoard"
 import { useEffect, useState } from "react"
@@ -42,7 +34,7 @@ export default function InspectionList() {
 					<ItemTitle>Search:</ItemTitle>
 					<Input
 						name="inspection-search"
-						className="w-fit border-gray-300 rounded-sm border-1 pl-2"
+						className="w-fit border-gray-300 rounded-sm border pl-2"
 						type="search"
 						placeholder="Search by inspector or rig name1"
 					/>
@@ -55,7 +47,11 @@ export default function InspectionList() {
 				</Item>
 			</ItemGroup>
 
-			<InspectionListBoard data={inspections} />
+			{isLoadingInspections ? (
+				<p> Loading inspections... </p>
+			) : (
+				<InspectionListBoard data={inspections} />
+			)}
 		</AppPage>
 	)
 

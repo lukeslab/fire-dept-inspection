@@ -1,16 +1,14 @@
 import { useState, useMemo } from "react"
-import { Package, PlusCircleIcon, Trash2, EllipsisVertical } from "lucide-react"
+import { Package, PlusCircleIcon, EllipsisVertical } from "lucide-react"
 
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
 	DropdownMenu,
-	DropdownMenuCheckboxItem,
 	DropdownMenuItem,
 	DropdownMenuContent,
 	DropdownMenuGroup,
-	DropdownMenuLabel,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
@@ -88,12 +86,12 @@ export function RigDialogInventoryMobileView({
 			<ItemGroup className="flex flex-row mb-5">
 				<ItemTitle>Search:</ItemTitle>
 				<Input
-					className="w-fit border-gray-300 rounded-sm border-1 pl-2"
+					className="w-fit border-gray-300 rounded-sm border pl-2"
 					type="search"
 					placeholder="Enter item name..."
 				/>
 				<Button
-					className="rounded-sm border-1 bg-red-700"
+					className="rounded-sm border bg-red-700"
 					onClick={onAddEquipment}>
 					<PlusCircleIcon /> Add
 				</Button>
@@ -160,7 +158,7 @@ export function RigDialogInventoryMobileView({
 					)
 				})}
 				<Button
-					className="rounded-sm border-1 bg-red-700"
+					className="rounded-sm border bg-red-700"
 					onClick={onAddEquipment}>
 					<PlusCircleIcon /> Add Equipment
 				</Button>
