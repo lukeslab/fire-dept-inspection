@@ -52,12 +52,12 @@ async function createInspection(request, response) {
 
 	try {
 		const inspection = await sql`
-			INSERT INTO inspections (rig_id, inspector_id)
-			VALUES 
-				(${rigId}, ${inspectorId})
-			RETURNING 
-				id AS "inspectionId"
-		`
+      INSERT INTO inspections (rig_id, inspector_id)
+      VALUES
+        (${rigId}, ${inspectorId})
+      RETURNING
+        id AS "inspectionId"
+    `
 
 		const { inspectionId } = inspection[0]
 
@@ -75,46 +75,46 @@ async function createInspection(request, response) {
 
 async function createInspectionItems(inspectionId, rigId) {
 	return await sql`
-		INSERT INTO inspection_items (
-			inspection_id,
-			item_name,
-			expected
-		)
-		SELECT
-			${inspectionId},
-			e.name,
-			e.expected_quantity
-		FROM equipment e
-		JOIN compartments c
-			ON e.compartment_id = c.id
-		WHERE c.rig_id = ${rigId}
-		RETURNING id
+    INSERT INTO inspection_items (
+      inspection_id,
+      item_name,
+      expected
+    )
+    SELECT
+      ${inspectionId},
+      e.name,
+      e.expected_quantity
+    FROM equipment e
+    JOIN compartments c
+      ON e.compartment_id = c.id
+    WHERE c.rig_id = ${rigId}
+    RETURNING id
 `
 }
 
 async function getAllInspections(request, response) {
 	const query = await sql`
-		SELECT 
-			i.id,
-			i.status,
-			i.passed,
-			r.name AS "rigName",
-			r.model as "rigModel",
-			r.image_url AS "rigImageUrl",
-			CONCAT(u.first_name, ' ', u.last_name) AS "inspector", 
-			i.started_at AS "startTime",
-			i.completed_at AS "endTime",
-			i.items_checked AS "itemsChecked",
-			i.total_items AS "totalItems"
-		FROM inspections i
-		LEFT JOIN rigs r
-				ON i.rig_id = r.id
-		LEFT JOIN users u
-				ON i.inspector_id = u.id
-		ORDER BY 
-			i.started_at DESC,
-			r.name DESC
-	`
+    SELECT
+      i.id,
+      i.status,
+      i.passed,
+      r.name AS "rigName",
+      r.model as "rigModel",
+      r.image_url AS "rigImageUrl",
+      CONCAT(u.first_name, ' ', u.last_name) AS "inspector",
+      i.started_at AS "startTime",
+      i.completed_at AS "endTime",
+      i.items_checked AS "itemsChecked",
+      i.total_items AS "totalItems"
+    FROM inspections i
+    LEFT JOIN rigs r
+        ON i.rig_id = r.id
+    LEFT JOIN users u
+        ON i.inspector_id = u.id
+    ORDER BY
+      i.started_at DESC,
+      r.name DESC
+  `
 
 	return response.status(200).json({
 		message: `Returning ${query.length} inspections records.`,
@@ -127,47 +127,79 @@ async function getInspectionById(request, response) {
 
 	try {
 		const [inspection] = await sql`
-            SELECT
-                i.id,
-                i.status,
-                i.passed,
-                r.name AS "rigName",
-                r.model AS "rigModel",
-                r.image_url AS "rigImageUrl",
-                CONCAT(u.first_name, ' ', u.last_name) AS "inspector",
-                i.started_at AS "startTime",
-                i.completed_at AS "endTime",
-                i.items_checked AS "itemsChecked",
-                i.total_items AS "totalItems",
+			SELECT
+				i.id,
+				i.status,
+				i.passed,
+				r.name AS "rigName",
+				r.model AS "rigModel",
+				r.image_url AS "rigImageUrl",
+				CONCAT(u.first_name, ' ', u.last_name) AS "inspector",
+				i.started_at AS "startTime",
+				i.completed_at AS "endTime",
+				i.items_checked AS "itemsChecked",
+				i.total_items AS "totalItems",
 
-                COALESCE(
-                    (
-                        SELECT jsonb_agg(
-                            jsonb_build_object(
-                                'inspectionId', ii.inspection_id,
-                                'itemId', ii.id,
-                                'itemName', ii.item_name,
-                                'expectedQuantity', ii.expected,
-                                'actualQuantity', ii.actual,
-                                'isFunctional', ii.is_functional,
-                                'issuesFound', ii.issues_found,
-                                'comments', ii.comments
-                            )
-                            ORDER BY ii.item_name, ii.id
-                        )
-                        FROM inspection_items ii
-                        WHERE ii.inspection_id = i.id
-                    ),
-                    '[]'::jsonb
-                ) AS items
+				COALESCE(
+					(
+						SELECT jsonb_agg(
+							jsonb_build_object(
+								'id', c.id,
+								'name', c.name,
+								'groupKey', c.group_key,
+								'position', c.position,
+								'items', COALESCE(
+									(
+										SELECT jsonb_agg(
+											jsonb_build_object(
+												'id', e.id,
+												'equipmentName', e.name,
+												'expectedQuantity', e.expected_quantity,
+												'requiresFunctionalCheck', e.hasfunction
+											)
+											ORDER BY e.name, e.id
+										)
+										FROM equipment e
+										WHERE e.compartment_id = c.id
+									),
+									'[]'::jsonb
+								)
+							)
+							ORDER BY c.group_key, c.position, c.id
+						)
+						FROM compartments c
+						WHERE c.rig_id = i.rig_id
+					),
+					'[]'::jsonb
+				) AS compartments
 
-            FROM inspections i
-            LEFT JOIN rigs r
-                ON i.rig_id = r.id
-            LEFT JOIN users u
-                ON i.inspector_id = u.id
-            WHERE i.id = ${id}
-        `
+			FROM inspections i
+			LEFT JOIN rigs r
+					ON i.rig_id = r.id
+			LEFT JOIN users u
+					ON i.inspector_id = u.id
+			WHERE i.id = ${id}
+		`
+		// COALESCE(
+		// 					(
+		// 						SELECT jsonb_agg(
+		// 							jsonb_build_object(
+		// 								'inspectionId', ii.inspection_id,
+		// 								'itemId', ii.id,
+		// 								'itemName', ii.item_name,
+		// 								'expectedQuantity', ii.expected,
+		// 								'actualQuantity', ii.actual,
+		// 								'isFunctional', ii.is_functional,
+		// 								'issuesFound', ii.issues_found,
+		// 								'comments', ii.comments
+		// 							)
+		// 							ORDER BY ii.item_name, ii.id
+		// 						)
+		// 						FROM inspection_items ii
+		// 						WHERE ii.inspection_id = i.id
+		// 					),
+		// 					'[]'::jsonb
+		// 				) AS items
 
 		if (!inspection) {
 			return response.status(404).json({

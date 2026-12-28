@@ -25,6 +25,56 @@ import {
 import { Input } from "@/components/ui/input"
 import { Check, X } from "lucide-react"
 
+// inspectionId: data.id,
+// 						itemId: item.id,
+// 						itemName: item.equipmentName,
+// 						expectedQuantity: item.expectedQuantity,
+// 						actualQuantity: null,
+// 						isFunctional: null,
+// 						issuesFound: [],
+// 						comments: null,
+
+interface InspectionResultsData {
+	inspectionId: string
+	itemId: string
+	itemName: string
+	expectedQuantity: number | null
+	actualQuantity: number | null
+	isFunctional: boolean
+	issuesFound: string[]
+	comments: string | null
+}
+
+interface InspectionData {
+	id: string
+	status: string
+	passed: boolean
+	rigName: string
+	rigModel: string
+	rigImageUrl: string
+	inspector: string
+	startTime: string
+	endTime: string
+	itemsChecked: number
+	totalItems: number | null
+	compartments: Compartment[]
+}
+
+interface Compartment {
+	id: string
+	groupKey: string
+	items: Item[]
+	name: string
+	position: number
+}
+
+interface Item {
+	id: string
+	equipmentName: string
+	expectedQuantity: number
+	requiresFunctionalCheck: boolean
+}
+
 export default function InspectionSheet() {
 	const { inspectionId } = useParams()
 	const navigate = useNavigate()
@@ -32,19 +82,17 @@ export default function InspectionSheet() {
 	// console.log(inspectionId)
 
 	const [isLoadingInspection, setIsLoadingInspection] = useState(true)
-	const [inspection, setInspection] = useState()
+	const [inspection, setInspection] = useState<InspectionData>()
 
-	const [inspectionResults, setInspectionResults] = useState([])
+	const [inspectionResults, setInspectionResults] = useState<
+		InspectionResultsData[]
+	>([])
 
 	const [isSavingInspectionItems, setIsSavingInspectionItems] = useState(false)
 
 	useEffect(() => {
 		getInspectionById(inspectionId)
 	}, [])
-
-	// useEffect(() => {
-	// 	checkForIssues()
-	// }, [inspectionResults])
 
 	console.log(inspectionResults)
 
